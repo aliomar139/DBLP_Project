@@ -24,6 +24,16 @@ def article(number, title, authors, year):
             f'<year>{year}</year><journal>Journal of Examples</journal></article>')
 
 
+TOPIC_TITLES = (
+    'Hilbert Marginal Spectrum.',
+    'Robert and colleagues.',
+    'BERT-based models.',
+    'Learning with transformers.',
+    'Applications of GPT-4.',
+    'Hilbert and BERT.',
+)
+
+
 XML = '\n'.join((
     '<?xml version="1.0" encoding="ISO-8859-1"?>',
     '<!DOCTYPE dblp SYSTEM "dblp.dtd">',
@@ -31,6 +41,7 @@ XML = '\n'.join((
     article(1, 'An H<sub>2</sub>O model for <i>cloud computing</i>.', ['Jos&eacute; Sample', 'Ada Example'], 2010),
     article(2, 'Schr&ouml;dinger bridges in reinforcement learning.', ['Ada Example'], 2020),
     *(article(n, f'Reinforcement learning study {n}.', ['Jos&eacute; Sample', 'Ada Example'], 2021) for n in range(3, 13)),
+    *(article(n, title, ['Ada Example'], 2021) for n, title in enumerate(TOPIC_TITLES, 13)),
     '</dblp>',
 ))
 
@@ -79,7 +90,16 @@ class BuildFromXml(unittest.TestCase):
     def test_derived_tables(self):
         self.assertEqual(self.rows('SELECT weight FROM author_collaboration'), [(11,)])
         self.assertEqual(self.rows('SELECT weight FROM author_collaboration_dashboard_named'), [(11,)])
-        self.assertEqual(self.rows('SELECT * FROM dashboard_summary'), [(12, 2, 1, 2010, 2021)])
+        self.assertEqual(self.rows('SELECT * FROM dashboard_summary'), [(18, 2, 1, 2010, 2021)])
+
+    def test_topic_keywords_match_at_word_starts(self):
+        titles = {row[0] for row in self.rows("""
+            SELECT p.title FROM publications p
+            JOIN publication_topics pt USING (publication_id)
+            JOIN topics t USING (topic_id)
+            WHERE t.topic_name = 'Large Language Models'
+        """)}
+        self.assertEqual(titles, set(TOPIC_TITLES[2:]))
 
     def test_no_generated_tables(self):
         tables = {row[0] for row in self.rows('SELECT table_name FROM duckdb_tables()')}
