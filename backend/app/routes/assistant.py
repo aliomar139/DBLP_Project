@@ -218,7 +218,7 @@ def _paper_count_answer(kind: str, found: tools.Evidence, year_from: int | None,
     interval = ''
     if year_from is not None or year_to is not None:
         interval = f" in {year_from}" if year_from == year_to else f" in {year_from if year_from is not None else 'all years'}–{year_to if year_to is not None else 'all years'}"
-    text = f"{found.row['name']} has {int(evidence.row['publication_count'])} distinct DBLP publications{interval}."
+    text = f"{found.row['name']} has {int(evidence.row['publication_count']):,} distinct DBLP publications{interval}."
     if kind == 'author':
         text += ' Author names may group homonyms.'
     return _answer('answered', text, sources=[_source(found)], calculations=[_calculation(evidence)])
@@ -250,17 +250,17 @@ def _execute_interpreted_plan(plan: dict) -> AssistantQueryResponse | None:
     if intent == 'corpus_publication_count':
         evidence = tools.corpus_count()
         return _answer('answered',
-                       f"The active DBLP dataset contains {int(evidence.row['publication_count'])} publication records across stored publication types.",
+                       f"The active DBLP dataset contains {int(evidence.row['publication_count']):,} publication records across stored publication types.",
                        calculations=[_calculation(evidence)])
     if intent in {'author_ranking', 'venue_ranking'}:
         if intent == 'author_ranking':
             evidence = tools.author_ranking(10, year_from, year_to)
             rows, label, kind = evidence.row['authors'], 'Authors ranked by verified DBLP publication count (name identity may be ambiguous):', 'author'
-            lines = [f"{i}. {row['name']} — {row['publication_count']} distinct publications" for i, row in enumerate(rows, 1)]
+            lines = [f"{i}. {row['name']} — {int(row['publication_count']):,} distinct publications" for i, row in enumerate(rows, 1)]
         else:
             evidence = tools.venue_ranking(10, year_from, year_to)
             rows, label, kind = evidence.row['venues'], 'Top venues by verified DBLP publication count:', 'venue'
-            lines = [f"{i}. {row['name']} — {row['publication_count']} publications" for i, row in enumerate(rows, 1)]
+            lines = [f"{i}. {row['name']} — {int(row['publication_count']):,} publications" for i, row in enumerate(rows, 1)]
         if not rows:
             return _answer('insufficient_evidence', 'No ranking is available for those filters.', code='empty_result')
         return _answer('answered', label + '\n' + '\n'.join(lines),
@@ -271,7 +271,7 @@ def _execute_interpreted_plan(plan: dict) -> AssistantQueryResponse | None:
         rows = evidence.row['years']
         if not rows:
             return _answer('insufficient_evidence', 'No dated publication records match those filters.', code='empty_result')
-        lines = [f"{row['year']}: {row['publication_count']}" for row in rows]
+        lines = [f"{row['year']}: {int(row['publication_count']):,}" for row in rows]
         return _answer('answered', 'DBLP publication counts by stored year (records without a year are excluded):\n' + '\n'.join(lines),
                        calculations=[_calculation(evidence)])
     if intent == 'author_latest_publication':
@@ -310,7 +310,7 @@ def _execute_interpreted_plan(plan: dict) -> AssistantQueryResponse | None:
         evidence = tools.shared_publications(left_id, right_id)
         source_rows = [_source(item) for item in resolved]
         source_rows.extend(_source(tools.Evidence('paper', row)) for row in evidence.row['publications'])
-        text = f"The matched author records share {evidence.row['shared_count']} distinct DBLP publication records. Author names may group homonyms."
+        text = f"The matched author records share {int(evidence.row['shared_count']):,} distinct DBLP publication records. Author names may group homonyms."
         return _answer('answered', text, sources=source_rows, calculations=[_calculation(evidence)])
     if intent == 'collaborator_ranking':
         entity, error = _resolve('author', slots['author'])
@@ -322,7 +322,7 @@ def _execute_interpreted_plan(plan: dict) -> AssistantQueryResponse | None:
             return _answer('answered',
                            f"No shared DBLP publication records were found for {entity[0].row['name']} and other resolved author records.",
                            sources=[_source(entity[0])], calculations=[_calculation(evidence)])
-        lines = [f"{i}. {row['name']} — {row['shared_publications']} shared publications" for i, row in enumerate(rows, 1)]
+        lines = [f"{i}. {row['name']} — {int(row['shared_publications']):,} shared publications" for i, row in enumerate(rows, 1)]
         sources = [_source(entity[0]), *(_source(tools.Evidence('author', row)) for row in rows)]
         return _answer('answered', f"Authors with the most shared DBLP publication records with {entity[0].row['name']}:\n" + '\n'.join(lines) + '\nAuthor names may group homonyms.',
                        sources=sources, calculations=[_calculation(evidence)])
@@ -456,7 +456,7 @@ def _execute_query_uncached(req: AssistantQueryRequest):
             rows = evidence.row['venues']
             if not rows:
                 return _answer('insufficient_evidence', 'No venue ranking is available for those filters.', code='empty_result')
-            lines = [f"{i}. {row['name']} — {row['publication_count']} publications"
+            lines = [f"{i}. {row['name']} — {int(row['publication_count']):,} publications"
                      for i, row in enumerate(rows, 1)]
             return _answer('answered', 'Top venues by verified DBLP publication count:\n' + '\n'.join(lines),
                            sources=[_source(tools.Evidence('venue', row)) for row in rows],
@@ -467,7 +467,7 @@ def _execute_query_uncached(req: AssistantQueryRequest):
             rows = evidence.row['authors']
             if not rows:
                 return _answer('insufficient_evidence', 'No author ranking is available for those filters.', code='empty_result')
-            lines = [f"{i}. {row['name']} — {row['publication_count']} distinct publications"
+            lines = [f"{i}. {row['name']} — {int(row['publication_count']):,} distinct publications"
                      for i, row in enumerate(rows, 1)]
             return _answer('answered', 'Authors ranked by verified DBLP publication count (name identity may be ambiguous):\n' + '\n'.join(lines),
                            sources=[_source(tools.Evidence('author', row)) for row in rows],
@@ -492,7 +492,7 @@ def _execute_query_uncached(req: AssistantQueryRequest):
             rows = evidence.row['years']
             if not rows:
                 return _answer('insufficient_evidence', 'No dated publication records match those filters.', code='empty_result')
-            lines = [f"{row['year']}: {row['publication_count']}" for row in rows]
+            lines = [f"{row['year']}: {int(row['publication_count']):,}" for row in rows]
             label = f"DBLP publication counts of {subject.row['name']} by stored year" if subject else 'DBLP publication counts by stored year'
             return _answer('answered', label + ' (records without a year are excluded):\n' + '\n'.join(lines),
                            sources=[_source(subject)] if subject else None,
@@ -515,7 +515,7 @@ def _execute_query_uncached(req: AssistantQueryRequest):
             topic_source = _source(tools.Evidence('topic', row))
             samples = [_source(tools.Evidence('paper', item)) for item in row['sample_publications']]
             text = (f"Under the {evidence.filters['classification_label']}, {row['topic_name']} "
-                    f"matches {row['publication_count']} distinct publication titles. "
+                    f"matches {int(row['publication_count']):,} distinct publication titles. "
                     "This is a keyword match against titles, not a DBLP topic label or evidence of paper contents.")
             return _answer('answered', text, sources=[topic_source, *samples],
                            calculations=[_calculation(evidence)])
@@ -618,7 +618,7 @@ def _execute_query_uncached(req: AssistantQueryRequest):
             count = evidence.row['shared_count']
             source_rows = [_source(item) for item in resolved]
             source_rows.extend(_source(tools.Evidence('paper', row)) for row in rows)
-            text = (f"The matched author records share {count} distinct DBLP publication records. "
+            text = (f"The matched author records share {int(count):,} distinct DBLP publication records. "
                     "Author names may group homonyms.")
             return _answer('answered', text, sources=source_rows,
                            calculations=[_calculation(evidence)])
@@ -639,7 +639,7 @@ def _execute_query_uncached(req: AssistantQueryRequest):
                 return _answer('answered',
                                f"No shared DBLP publication records were found for {found[0].row['name']} and other resolved author records.",
                                sources=[_source(found[0])], calculations=[_calculation(evidence)])
-            lines = [f"{i}. {row['name']} — {row['shared_publications']} shared publications"
+            lines = [f"{i}. {row['name']} — {int(row['shared_publications']):,} shared publications"
                      for i, row in enumerate(collaborators, 1)]
             collaborator_sources = [
                 _source(tools.Evidence('author', row)) for row in collaborators]
@@ -674,8 +674,8 @@ def _execute_query_uncached(req: AssistantQueryRequest):
                     'filters': filters, 'database_version': tools.database_version(),
                     'result': {'counts': [int(count.row['publication_count']) for count in counts]}}
             return _answer('answered',
-                           f"{labels[0]}: {counts[0].row['publication_count']} distinct publications; "
-                           f"{labels[1]}: {counts[1].row['publication_count']} distinct publications.",
+                           f"{labels[0]}: {int(counts[0].row['publication_count']):,} distinct publications; "
+                           f"{labels[1]}: {int(counts[1].row['publication_count']):,} distinct publications.",
                            sources=[_source(item) for item in entities], calculations=[calc])
 
         author_question = re.sub(
@@ -725,7 +725,7 @@ def _execute_query_uncached(req: AssistantQueryRequest):
         if re.search(r'\bhow many\b.*\b(?:publications|papers)\b.*\b(?:dataset|dblp|database|corpus|stored)\b|\b(?:total|count)\s+(?:of\s+)?(?:all\s+)?(?:dblp\s+)?(?:publications|papers)\b', lower):
             evidence = tools.corpus_count()
             return _answer('answered',
-                           f"The active DBLP dataset contains {int(evidence.row['publication_count'])} publication records across stored publication types.",
+                           f"The active DBLP dataset contains {int(evidence.row['publication_count']):,} publication records across stored publication types.",
                            calculations=[_calculation(evidence)])
 
         try:

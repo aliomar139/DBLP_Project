@@ -234,6 +234,30 @@ class IntelligenceAPI(TestCase):
         self.assertEqual(answer['calculations'][0]['filters']['year_from_inclusive'], 2020)
         self.assertEqual(answer['calculations'][0]['filters']['year_to_inclusive'], 2020)
 
+    def test_assistant_answers_format_thousands_but_not_years(self):
+        inserted = [(100000 + n, 2024, 2, 'article', f'Thousands Separator Fixture {n}',
+                     f'conf/test/thousands/{n}') for n in range(1234)]
+        with duckdb.connect(str(self.path)) as db:
+            db.executemany('INSERT INTO publications VALUES (?, ?, ?, ?, ?, ?)', inserted)
+        clear_cache()
+        try:
+            answer = self.ask('How many papers in New Venue in 2024?')
+            self.assertEqual(answer['status'], 'answered', answer)
+            self.assertIn('New Venue has 1,234 distinct DBLP publications in 2024.', answer['answer'])
+            self.assertNotIn('2,024', answer['answer'])
+            trend = self.ask('Show the publication trend for New Venue')
+            self.assertEqual(trend['status'], 'answered', trend)
+            self.assertIn('2024: 1,234', trend['answer'])
+            self.assertNotIn('2,024', trend['answer'])
+            ranking = self.ask('Top 10 venues by publications')
+            self.assertEqual(ranking['status'], 'answered', ranking)
+            self.assertIn('New Venue — 1,238 publications', ranking['answer'])
+            self.assertNotIn('2,024', ranking['answer'])
+        finally:
+            with duckdb.connect(str(self.path)) as db:
+                db.execute('DELETE FROM publications WHERE publication_id >= 100000')
+            clear_cache()
+
     def test_graph_links_coauthors_with_each_other(self):
         with duckdb.connect(str(self.path)) as db:
             db.execute('INSERT INTO author_collaboration VALUES (2,3,1)')
