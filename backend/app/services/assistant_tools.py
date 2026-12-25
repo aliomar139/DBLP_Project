@@ -27,7 +27,7 @@ EntityKind = Literal['author', 'venue']
 MAX_RESULT_ROWS = 150  # one row a year since 1936 must fit
 QUERY_TIMEOUT_SECONDS = 9.5
 _QUERY_SLOTS = BoundedSemaphore(2)
-_REPAIRED_CANDIDATE_BYTES = 3_395_301_376
+_APPROVED_DATABASE = Path(DB_PATH).with_name('active-source-v2.json')
 _REQUEST_ID: ContextVar[str] = ContextVar('assistant_request_id', default='unknown')
 _logger = logging.getLogger(__name__)
 
@@ -70,8 +70,8 @@ def _uses_verified_repaired_candidate() -> bool:
     configured = Path(os.environ.get('DBLP_DB_PATH', str(DB_PATH)))
     try:
         return (configured.resolve() == Path(DB_PATH).resolve() and
-                configured.stat().st_size == _REPAIRED_CANDIDATE_BYTES)
-    except OSError:
+                configured.stat().st_size == json.loads(_APPROVED_DATABASE.read_text(encoding='utf-8'))['bytes'])
+    except (OSError, ValueError, KeyError):
         return False
 
 

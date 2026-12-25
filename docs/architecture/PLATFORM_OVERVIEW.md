@@ -26,7 +26,7 @@ Three scripts run in order. `scripts/build_sample.py` runs the same three on the
 Two things are easy to miss:
 
 - The row order of `publication_authors` is the published author order. The API sorts by it.
-- Topics come from keywords in titles, listed in `build_intelligence_tables.py`. DBLP has no topics of its own.
+- Topics come from keywords in titles, listed in `build_intelligence_tables.py`. A keyword must start a word, and a paper gets at most two topics. DBLP has no topics of its own.
 
 The full database has 8,738,331 papers, 4,301,538 researchers, 21,224 venues and 32,498,462 pairs of coauthors.
 

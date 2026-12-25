@@ -223,7 +223,7 @@ class TrustedBoundary(unittest.TestCase):
         with TestClient(app) as client:
             data = client.post('/api/assistant/query', json={'query': 'Top venues'}).json()
         self.assertEqual(data['status'], 'answered')
-        self.assertIn(f'1. {expected[0]} — {expected[1]} publications', data['answer'])
+        self.assertIn(f'1. {expected[0]} — {expected[1]:,} publications', data['answer'])
         self.assertEqual(data['sources'][0]['kind'], 'venue')
         self.assertTrue(data['sources'][0]['href'].startswith('/venues/'))
         self.assertIn('publication count', data['calculations'][0]['description'])
@@ -243,7 +243,7 @@ class TrustedBoundary(unittest.TestCase):
             data = client.post('/api/assistant/query', json={'query': 'Top authors by publication count'}).json()
         self.assertEqual(data['status'], 'answered')
         self.assertIn(expected[1], data['answer'])
-        self.assertIn(str(expected[2]), data['answer'])
+        self.assertIn(f'{expected[2]:,}', data['answer'])
         self.assertEqual(data['sources'][0]['id'], expected[0])
         self.assertEqual(data['calculations'][0]['result']['authors'][0]['author_id'], expected[0])
 

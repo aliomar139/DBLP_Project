@@ -6,6 +6,10 @@ database copies were removed after the canonical file matched the reviewed v2
 fingerprint and passed application and index verification. The approval and
 fingerprint are recorded in `database/active-source-v2.json`.
 
+The topic tables were rebuilt on 2026-12-25 with keywords matched at word starts, so
+the topic counts below describe the earlier version. The other tables did not change.
+`reports/assistant/topic-rebuild-verification-v3.json` has the checks and the new counts.
+
 ## What changed
 
 The builder inspected author extraction across all 8,738,331 XML publication

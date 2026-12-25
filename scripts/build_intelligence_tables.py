@@ -13,12 +13,13 @@ import duckdb
 
 DB_PATH = Path(os.environ.get("DBLP_DB_PATH", Path(__file__).resolve().parent.parent / "database" / "dblp.duckdb"))
 
-# 40+ Core Computer Science Research Topics Taxonomy
+# Topics and their title keywords. A keyword matches at the start of a word, so list a
+# compound such as "roberta" next to "bert" when papers with it belong to the topic.
 TOPICS_DATA = [
     # AI & Machine Learning
     (1, "Large Language Models", "Artificial Intelligence", 
      "Transformer architectures, foundation models, pretraining, RLHF, prompt engineering, and conversational AI.",
-     [("large language model", 1.0), ("foundation model", 0.9), ("chatgpt", 0.9), ("gpt-", 0.8), ("transformer", 0.7), ("in-context learning", 0.8), ("prompt tuning", 0.8), ("instruction tuning", 0.8), ("chain-of-thought", 0.9), ("llama", 0.7), ("bert", 0.6)]),
+     [("large language model", 1.0), ("foundation model", 0.9), ("chatgpt", 0.9), ("gpt-", 0.8), ("transformer", 0.7), ("in-context learning", 0.8), ("prompt tuning", 0.8), ("instruction tuning", 0.8), ("chain-of-thought", 0.9), ("llama", 0.7), ("bert", 0.6), ("roberta", 0.6)]),
     
     (2, "Computer Vision & Visual AI", "Artificial Intelligence",
      "Visual recognition, object detection, semantic segmentation, 3D reconstruction, diffusion models, and image generation.",
@@ -30,7 +31,8 @@ TOPICS_DATA = [
 
     (4, "Graph Neural Networks & Relational Learning", "Artificial Intelligence",
      "Graph representations, geometric deep learning, message passing neural networks, and node classification.",
-     [("graph neural network", 1.0), ("graph convolutional", 0.9), ("geometric deep learning", 0.9), ("link prediction", 0.8), ("knowledge graph embedding", 0.8), ("graph embedding", 0.8), ("message passing neural", 0.9)]),
+     [("graph neural network", 1.0), ("graph convolutional", 0.9), ("geometric deep learning", 0.9), ("link prediction", 0.8), ("knowledge graph embedding", 0.8), ("graph embedding", 0.8), ("message passing neural", 0.9),
+      ("hypergraph neural network", 1.0), ("hypergraph convolutional", 0.9), ("hypergraph embedding", 0.8)]),
 
     (5, "Reinforcement Learning & Decision Making", "Artificial Intelligence",
      "Markov decision processes, policy gradient, deep Q-learning, multi-agent systems, and offline RL.",
@@ -38,7 +40,8 @@ TOPICS_DATA = [
 
     (6, "Robotics & Autonomous Systems", "Artificial Intelligence",
      "Motion planning, slam, manipulation, autonomous driving, humanoid robotics, and sensor-motor control.",
-     [("robotics", 1.0), ("autonomous driving", 0.9), ("motion planning", 0.8), ("slam", 0.8), ("autonomous vehicle", 0.8), ("aerial robot", 0.8), ("robotic manipulation", 0.9), ("humanoid robot", 0.8), ("unmanned aerial", 0.7)]),
+     [("robotics", 1.0), ("autonomous driving", 0.9), ("motion planning", 0.8), ("slam", 0.8), ("autonomous vehicle", 0.8), ("aerial robot", 0.8), ("robotic manipulation", 0.9), ("humanoid robot", 0.8), ("unmanned aerial", 0.7),
+      ("telerobotics", 1.0), ("neurorobotics", 1.0), ("microrobotics", 1.0), ("vslam", 0.8), ("fastslam", 0.8)]),
 
     (7, "Federated Learning & Distributed AI", "Artificial Intelligence",
      "Decentralized training, differential privacy in machine learning, edge model training, and client aggregation.",
@@ -67,7 +70,7 @@ TOPICS_DATA = [
 
     (13, "Operating Systems & Storage Systems", "Systems & Architecture",
      "Kernel architecture, non-volatile memory (NVM), file systems, flash SSDs, and storage virtualization.",
-     [("operating system", 1.0), ("file system", 0.9), ("non-volatile memory", 0.8), ("flash memory", 0.8), ("solid-state drive", 0.8), ("kernel", 0.7), ("storage system", 0.8), ("virtual memory", 0.7)]),
+     [("operating system", 1.0), ("file system", 0.9), ("non-volatile memory", 0.8), ("flash memory", 0.8), ("solid-state drive", 0.8), ("kernel", 0.7), ("storage system", 0.8), ("virtual memory", 0.7), ("microkernel", 0.7), ("unikernel", 0.7)]),
 
     (14, "Edge Computing & Internet of Things", "Systems & Architecture",
      "Edge intelligence, smart devices, sensor networks, low-power edge nodes, and Fog computing.",
@@ -80,7 +83,7 @@ TOPICS_DATA = [
 
     (16, "Cryptography & Secure Computation", "Security & Cryptography",
      "Homomorphic encryption, zero-knowledge proofs, post-quantum cryptography, and secure multi-party computation.",
-     [("cryptography", 1.0), ("homomorphic encryption", 0.9), ("zero-knowledge", 0.9), ("post-quantum cryptography", 0.9), ("secure multi-party computation", 0.9), ("elliptic curve", 0.8), ("public key encryption", 0.8)]),
+     [("cryptography", 1.0), ("homomorphic encryption", 0.9), ("zero-knowledge", 0.9), ("post-quantum cryptography", 0.9), ("secure multi-party computation", 0.9), ("elliptic curve", 0.8), ("hyperelliptic curve", 0.8), ("public key encryption", 0.8)]),
 
     (17, "Blockchain & Decentralized Ledgers", "Security & Cryptography",
      "Smart contracts, consensus mechanisms, DeFi, decentralized identity, and token economics.",
@@ -93,11 +96,11 @@ TOPICS_DATA = [
     # Data & Databases
     (19, "Database Systems & Query Optimization", "Data & Information",
      "Relational query execution, columnar storage, indexing, transactions, and distributed SQL.",
-     [("database system", 1.0), ("query optimization", 0.9), ("relational database", 0.8), ("transaction processing", 0.8), ("columnar database", 0.8), ("indexing technique", 0.7), ("nosql", 0.7), ("sql engine", 0.8)]),
+     [("database system", 1.0), ("multidatabase system", 1.0), ("query optimization", 0.9), ("relational database", 0.8), ("transaction processing", 0.8), ("columnar database", 0.8), ("indexing technique", 0.7), ("nosql", 0.7), ("sql engine", 0.8)]),
 
     (20, "Data Mining & Knowledge Discovery", "Data & Information",
      "Pattern mining, frequent itemset extraction, clustering, anomaly detection, and business intelligence.",
-     [("data mining", 1.0), ("knowledge discovery", 0.9), ("frequent pattern", 0.8), ("anomaly detection", 0.8), ("association rule", 0.8), ("clustering algorithm", 0.8), ("outlier detection", 0.8)]),
+     [("data mining", 1.0), ("knowledge discovery", 0.9), ("frequent pattern", 0.8), ("anomaly detection", 0.8), ("association rule", 0.8), ("clustering algorithm", 0.8), ("biclustering algorithm", 0.8), ("outlier detection", 0.8)]),
 
     (21, "Information Retrieval & Web Search", "Data & Information",
      "Dense retrieval, ranking algorithms, inverted indices, recommender systems, and search engines.",
@@ -105,7 +108,7 @@ TOPICS_DATA = [
 
     (22, "Big Data Processing & Stream Analytics", "Data & Information",
      "Stream processing, MapReduce, Apache Spark, distributed analytics, and real-time event streaming.",
-     [("big data", 1.0), ("stream processing", 0.9), ("spark", 0.8), ("mapreduce", 0.8), ("real-time analytics", 0.8), ("data stream", 0.8), ("event processing", 0.7)]),
+     [("big data", 1.0), ("stream processing", 0.9), ("spark", 0.8), ("pyspark", 0.8), ("mapreduce", 0.8), ("real-time analytics", 0.8), ("data stream", 0.8), ("event processing", 0.7)]),
 
     # Networks & Communications
     (23, "Computer Networks & Routing Protocols", "Networks & Communications",
@@ -114,7 +117,7 @@ TOPICS_DATA = [
 
     (24, "Wireless & 5G/6G Communications", "Networks & Communications",
      "Cellular networks, MIMO, beamforming, millimetre wave, radio resource management, and 6G standards.",
-     [("5g network", 1.0), ("6g network", 0.9), ("mimo", 0.8), ("beamforming", 0.8), ("cellular network", 0.8), ("millimeter wave", 0.8), ("wireless communication", 0.8), ("radio resource allocation", 0.8)]),
+     [("5g network", 1.0), ("b5g network", 1.0), ("6g network", 0.9), ("mimo", 0.8), ("mmimo", 0.8), ("beamforming", 0.8), ("cellular network", 0.8), ("millimeter wave", 0.8), ("wireless communication", 0.8), ("radio resource allocation", 0.8)]),
 
     (25, "Software-Defined Networking & Network Virtualization", "Networks & Communications",
      "SDN controllers, OpenFlow, network function virtualization (NFV), and programmable data planes (P4).",
@@ -140,7 +143,7 @@ TOPICS_DATA = [
 
     (30, "Graph Algorithms & Combinatorial Optimization", "Theory & Algorithms",
      "Shortest path algorithms, maximum flow, graph coloring, scheduling, and linear programming.",
-     [("graph algorithm", 1.0), ("combinatorial optimization", 0.9), ("shortest path", 0.8), ("linear programming", 0.8), ("graph coloring", 0.7), ("network flow", 0.7), ("traveling salesman", 0.7)]),
+     [("graph algorithm", 1.0), ("combinatorial optimization", 0.9), ("shortest path", 0.8), ("linear programming", 0.8), ("graph coloring", 0.7), ("hypergraph coloring", 0.7), ("network flow", 0.7), ("traveling salesman", 0.7)]),
 
     (31, "Quantum Computing & Quantum Information", "Theory & Algorithms",
      "Quantum algorithms, quantum error correction, quantum supremacy, qubits, and quantum cryptography.",
@@ -177,6 +180,39 @@ LEGACY_GENERATED_TABLES = (
 
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def match_topics(con):
+    """Fill publication_topics: up to two topics for each paper from 1970 onwards, best keyword first.
+
+    A keyword must start a word but may end inside one, so "transformer" matches "transformers"
+    and "bert" does not match "Hilbert".
+    """
+    if con.execute("SELECT count(*) FROM topic_keywords WHERE keyword IS NULL OR trim(keyword) = ''").fetchone()[0]:
+        raise ValueError("Topic keywords must not be empty")
+    # Mark every word start in titles and keywords. A plain text search then finds the matches,
+    # which is much faster than a regular expression for each keyword and title.
+    marked = r"regexp_replace(lower({}), '([\p{{L}}\p{{N}}_]+)', chr(1) || '\1', 'g')".format
+    con.execute(f"""
+    CREATE OR REPLACE TEMP TABLE marked_titles AS
+    SELECT publication_id, {marked('title')} AS title FROM publications WHERE year >= 1970
+    """)
+    con.execute(f"""
+    CREATE OR REPLACE TEMP TABLE marked_keywords AS
+    SELECT topic_id, weight, {marked('keyword')} AS keyword FROM topic_keywords
+    """)
+    con.execute("""
+    CREATE OR REPLACE TABLE publication_topics AS
+    WITH matched AS (
+        SELECT p.publication_id, k.topic_id, MAX(k.weight) AS confidence_score
+        FROM marked_titles p JOIN marked_keywords k ON contains(p.title, k.keyword)
+        GROUP BY p.publication_id, k.topic_id
+    )
+    SELECT publication_id, topic_id, confidence_score FROM matched
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY publication_id ORDER BY confidence_score DESC, topic_id) <= 2
+    """)
+    con.execute("DROP TABLE marked_titles")
+    con.execute("DROP TABLE marked_keywords")
 
 
 def build_intelligence():
@@ -228,31 +264,7 @@ def build_intelligence():
     # STEP 2: PUBLICATION TOPICS DISCOVERY
     # =========================================================
     log("2. Discovering publication topics using vectorized keyword matching...")
-    con.execute("DROP TABLE IF EXISTS publication_topics")
-    
-    # We build publication_topics by matching keywords against titles for papers from 1960 onwards
-    # Require a word start, but allow suffixes such as transformers or GPT-4.
-    # Keep the substring prefilter so regex matching only needs to confirm candidates.
-    con.execute("""
-    CREATE TABLE publication_topics AS
-    WITH matched AS (
-        SELECT 
-            p.publication_id,
-            tk.topic_id,
-            tk.weight as confidence_score,
-            ROW_NUMBER() OVER (PARTITION BY p.publication_id ORDER BY tk.weight DESC) as rn
-        FROM topic_keywords tk
-        JOIN publications p ON CASE
-            WHEN contains(lower(p.title), tk.keyword) THEN
-                regexp_matches(lower(p.title), '(^|[^\\p{L}\\p{N}_])' || regexp_escape(tk.keyword))
-            ELSE FALSE
-        END
-        WHERE p.year IS NOT NULL AND p.year >= 1970
-    )
-    SELECT publication_id, topic_id, confidence_score
-    FROM matched
-    WHERE rn <= 2
-    """)
+    match_topics(con)
 
     pub_topics_count = con.execute("SELECT COUNT(*) FROM publication_topics").fetchone()[0]
     log(f"   Indexed {pub_topics_count:,} publication-topic relationships.")

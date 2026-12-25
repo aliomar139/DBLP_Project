@@ -15,6 +15,7 @@ Setup is in the [README](README.md#try-it-with-the-sample). The sample database 
 | A page | `dashboard/src/pages/`, with its address in `dashboard/src/App.tsx` |
 | Calls from the dashboard to the API | `dashboard/src/api.ts` |
 | Styles | `dashboard/src/styles/app.css`; colors and fonts in `dashboard/src/styles/tokens.css` |
+| Topics and their keywords | `TOPICS_DATA` in `scripts/build_intelligence_tables.py`. A keyword matches at the start of a word, so "transformer" finds "transformers" but "bert" does not find "RoBERTa" |
 | How the database is built | `scripts/`. `export_sample.py` writes the sample from a full database |
 | Speed and quality measurements | `scripts/benchmarks/`, with results in `reports/` |
 | The one-time title repair | `scripts/title_repair/`, explained in `docs/assistant/` |
@@ -24,6 +25,8 @@ Setup is in the [README](README.md#try-it-with-the-sample). The sample database 
 - **A response in `models.py`:** update the matching type in `dashboard/src/api.ts`. Nothing checks that the two agree.
 - **A table in `scripts/parse_dblp.py` or `scripts/build_*.py`:** the routes that read it, the fixtures in `backend/tests/`, and the tables the assistant may read (`ASSISTANT_TABLES` and `DB_SCHEMA_PROMPT` in `agentic_rag.py`).
 - **The sample in `data/sample/`:** the numbers checked in `.github/workflows/tests.yml`.
+- **How topic keywords match:** `match_topics` in `scripts/build_intelligence_tables.py` and `title_classification` in `backend/app/services/assistant_tools.py` must follow the same rule.
+- **The wording or numbers of an assistant answer:** the two test files that need the full database. Say so in the pull request if you cannot run them.
 - **The database file:** the title search index is tied to its checksum. A changed file needs a new index.
 - **A script's folder:** scripts find the project root from their own location, so update `parents[...]` when moving one.
 - **Color:** in the dashboard a color always means a record type (`dashboard/src/lib/recordTypes.ts`). Everything else is grey. A new color needs a value for the light and the dark theme in `tokens.css`.
