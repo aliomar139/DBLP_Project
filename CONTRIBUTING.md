@@ -1,6 +1,6 @@
 # Contributing
 
-Setup is in the [README](README.md#try-it-with-the-sample). The sample database is enough for most changes. For a question or an idea, open an issue.
+Setup is in the [README](README.md#try-it-with-the-sample). The sample database is enough for most changes. For a question or an idea, open an issue. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Where things are
 
