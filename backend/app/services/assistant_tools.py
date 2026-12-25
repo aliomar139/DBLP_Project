@@ -497,7 +497,9 @@ def title_classification(topic_name: str, year_from: int | None = None,
         require_fields('publications', {'publication_id', 'title', 'year', 'db_key', 'type', 'venue_id'})
         # One pattern reads each title once. A condition per keyword took longer than the time limit.
         conditions = ['regexp_matches(lower(p.title), ?)']
-        params: list[Any] = ['|'.join(re.sub(r'([^\w\s])', r'\\\1', term.lower()) for term in terms)]
+        # A keyword must start a word, as in scripts/build_intelligence_tables.py.
+        alternatives = '|'.join(re.sub(r'([^\w\s])', r'\\\1', term.lower()) for term in terms)
+        params: list[Any] = [r'(?:^|[^\p{L}\p{N}_])(?:' + alternatives + ')']
         filters: dict[str, Any] = {
             'classification_label': TITLE_CLASSIFICATION_LABEL,
             'topic_id': int(topic['topic_id']), 'matched_keywords': terms,

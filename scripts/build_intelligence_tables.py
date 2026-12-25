@@ -231,7 +231,8 @@ def build_intelligence():
     con.execute("DROP TABLE IF EXISTS publication_topics")
     
     # We build publication_topics by matching keywords against titles for papers from 1960 onwards
-    # DuckDB's regex or position matching is fast; we run an unnested join on topic keywords
+    # Require a word start, but allow suffixes such as transformers or GPT-4.
+    # Keep the substring prefilter so regex matching only needs to confirm candidates.
     con.execute("""
     CREATE TABLE publication_topics AS
     WITH matched AS (
@@ -241,7 +242,11 @@ def build_intelligence():
             tk.weight as confidence_score,
             ROW_NUMBER() OVER (PARTITION BY p.publication_id ORDER BY tk.weight DESC) as rn
         FROM topic_keywords tk
-        JOIN publications p ON lower(p.title) LIKE '%' || tk.keyword || '%'
+        JOIN publications p ON CASE
+            WHEN contains(lower(p.title), tk.keyword) THEN
+                regexp_matches(lower(p.title), '(^|[^\\p{L}\\p{N}_])' || regexp_escape(tk.keyword))
+            ELSE FALSE
+        END
         WHERE p.year IS NOT NULL AND p.year >= 1970
     )
     SELECT publication_id, topic_id, confidence_score

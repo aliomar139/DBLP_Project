@@ -249,6 +249,23 @@ class TopicKeywords(unittest.TestCase):
         self.assertEqual(found['publication_count'], 2)
         self.assertEqual([row['publication_id'] for row in found['sample_publications']], [0, 2])
 
+    def test_keywords_match_only_at_word_starts(self):
+        titles = ['Hilbert spaces', 'Robert and colleagues', 'BERT-based models', 'Learning with transformers',
+                  'Applications of GPT-4', 'Hilbert and BERT', 'Pr\u00e9bert studies', '(BERT) explained']
+        with TemporaryDirectory() as folder:
+            database = Path(folder) / 'topics.duckdb'
+            with duckdb.connect(str(database)) as db:
+                db.execute('CREATE TABLE topics(topic_id BIGINT, topic_name VARCHAR)')
+                db.execute("INSERT INTO topics VALUES (1, 'Models')")
+                db.execute('CREATE TABLE topic_keywords(topic_id BIGINT, keyword VARCHAR)')
+                db.execute("INSERT INTO topic_keywords VALUES (1, 'bert'), (1, 'transformer'), (1, 'gpt-')")
+                db.execute('CREATE TABLE publications(publication_id BIGINT, title VARCHAR, year INT, db_key VARCHAR, type VARCHAR, venue_id BIGINT)')
+                db.executemany("INSERT INTO publications VALUES (?, ?, 2020, 'k', 'article', 1)", list(enumerate(titles)))
+            with patch.dict(os.environ, {'DBLP_DB_PATH': str(database)}):
+                found = assistant_tools.title_classification('models')[0].row
+        self.assertEqual(found['publication_count'], 5)
+        self.assertEqual([row['publication_id'] for row in found['sample_publications']], [2, 3, 4, 5, 7])
+
 
 class Abstracts(unittest.TestCase):
     """The lookup services return similar papers, so an unchecked first result can be another paper."""
