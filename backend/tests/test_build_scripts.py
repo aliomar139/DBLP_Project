@@ -93,6 +93,31 @@ class BuildFromXml(unittest.TestCase):
         self.assertEqual(self.rows('SELECT weight FROM author_collaboration_dashboard_named'), [(11,)])
         self.assertEqual(self.rows('SELECT * FROM dashboard_summary'), [(19, 2, 1, 2010, 2021)])
 
+    def test_standalone_momentum_rebuild_uses_requested_database(self):
+        expected = self.rows('SELECT * FROM author_momentum ORDER BY author_id')
+        self.assertEqual(len(expected), 2)
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            scripts = root / 'scripts'
+            scripts.mkdir()
+            for script in ('build_momentum.py', 'build_intelligence_tables.py'):
+                shutil.copy(ROOT / 'scripts' / script, scripts)
+            default = root / 'database' / 'dblp.duckdb'
+            default.parent.mkdir()
+            shutil.copy(self.database, default)
+            before = default.read_bytes()
+            target = root / 'other database.duckdb'
+            shutil.copy(self.database, target)
+            with duckdb.connect(str(target)) as db:
+                db.execute('DROP TABLE author_momentum')
+            env = {**os.environ, 'DBLP_DB_PATH': str(target), 'PYTHONUTF8': '1'}
+            subprocess.run([sys.executable, str(scripts / 'build_momentum.py')],
+                           check=True, capture_output=True, cwd=root, env=env)
+            with duckdb.connect(str(target), read_only=True) as db:
+                actual = db.execute('SELECT * FROM author_momentum ORDER BY author_id').fetchall()
+            self.assertEqual(actual, expected)
+            self.assertEqual(default.read_bytes(), before)
+
     def test_topic_keywords_match_at_word_starts(self):
         titles = {row[0] for row in self.rows("""
             SELECT p.title FROM publications p
