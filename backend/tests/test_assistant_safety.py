@@ -21,8 +21,10 @@ import openpyxl
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
-from backend.app.routes.assistant import _missing_data_answer
+from backend.app.routes.assistant import _execute_interpreted_plan, _missing_data_answer, _paper_count_answer
+from backend.app.schemas.models import AssistantCalculation, AssistantSource
 from backend.app.services import abstract_service, agentic_rag, assistant_tools, paper_export
+from backend.app.services.assistant_claim_validation import make_claims, validate_claims
 from backend.app.services.agentic_rag import execute_safe_sql
 from backend.app.services.year_filters import parse_year_filter, strip_year_filter
 
@@ -398,6 +400,91 @@ class SharedSteps(unittest.TestCase):
         cells = [['' if value is None else str(value) for value in row]
                  for row in sheet.iter_rows(min_row=3, values_only=True)]
         self.assertEqual(cells, rows)
+
+
+class ThousandsSeparators(unittest.TestCase):
+    def test_claim_validation_accepts_comma_formatted_counts(self):
+        source = AssistantSource(kind='author', id=1, title='Prolific Author', href='/authors/1')
+        calculation = AssistantCalculation(
+            description='COUNT DISTINCT publication_id', filters={'author_ids': [1]},
+            database_version='test',
+            result={'publication_count': 979923,
+                    'years': [{'year': 2024, 'publication_count': 1234}]})
+        for text in ('Prolific Author has 979,923 distinct DBLP publications in 2024.',
+                     '2024: 1,234'):
+            with self.subTest(text=text):
+                claims = make_claims(text, [source], [calculation])
+                validate_claims(text, [source], [calculation], claims)
+
+    def test_paper_count_answer_formats_count_but_not_year(self):
+        evidence = assistant_tools.Evidence(
+            'calculation',
+            {'publication_count': 979923, 'first_year': 2024, 'last_year': 2024},
+            'count', {'entity_id': 1, 'year_from_inclusive': 2024, 'year_to_inclusive': 2024})
+        found = assistant_tools.Evidence(
+            'author', {'author_id': 1, 'name': 'Prolific Author'})
+        with patch.object(assistant_tools, 'publication_count', return_value=evidence), \
+             patch.object(assistant_tools, 'database_version', return_value='test'):
+            answer = _paper_count_answer('author', found, 2024, 2024)
+        self.assertEqual(answer.status, 'answered')
+        self.assertIn('has 979,923 distinct DBLP publications in 2024.', answer.answer)
+        self.assertNotIn('2,024', answer.answer)
+
+    def test_trend_corpus_and_ranking_answers_format_counts_but_not_years(self):
+        trend = assistant_tools.Evidence(
+            'calculation',
+            {'years': [{'year': 2024, 'publication_count': 1234},
+                       {'year': 2023, 'publication_count': 979923}]}, 'trend', {})
+        corpus = assistant_tools.Evidence(
+            'calculation', {'publication_count': 979923}, 'count', {})
+        ranking = assistant_tools.Evidence(
+            'calculation',
+            {'authors': [{'author_id': 1, 'name': 'Prolific Author',
+                          'publication_count': 12345}]}, 'ranking', {})
+        with patch.object(assistant_tools, 'publication_trend', return_value=trend), \
+             patch.object(assistant_tools, 'corpus_count', return_value=corpus), \
+             patch.object(assistant_tools, 'author_ranking', return_value=ranking), \
+             patch.object(assistant_tools, 'database_version', return_value='test'):
+            trend_answer = _execute_interpreted_plan(
+                {'intent': 'publication_trend', 'slots': {}})
+            corpus_answer = _execute_interpreted_plan(
+                {'intent': 'corpus_publication_count', 'slots': {}})
+            ranking_answer = _execute_interpreted_plan(
+                {'intent': 'author_ranking', 'slots': {}})
+        self.assertEqual(trend_answer.status, 'answered')
+        self.assertIn('2024: 1,234', trend_answer.answer)
+        self.assertIn('2023: 979,923', trend_answer.answer)
+        self.assertNotIn('2,024', trend_answer.answer)
+        self.assertNotIn('2,023', trend_answer.answer)
+        self.assertEqual(corpus_answer.status, 'answered')
+        self.assertIn('contains 979,923 publication records', corpus_answer.answer)
+        self.assertEqual(ranking_answer.status, 'answered')
+        self.assertIn('Prolific Author — 12,345 distinct publications', ranking_answer.answer)
+
+    def test_shared_answers_format_counts(self):
+        authors = {'Author A': {'author_id': 1, 'name': 'Author A'},
+                   'Author B': {'author_id': 2, 'name': 'Author B'}}
+        shared = assistant_tools.Evidence(
+            'calculation', {'shared_count': 1234, 'publications': []}, 'shared', {})
+        collaborators = assistant_tools.Evidence(
+            'calculation',
+            {'collaborators': [{'author_id': 2, 'name': 'Author B',
+                                'shared_publications': 1234}]}, 'collaborators', {})
+        resolve = lambda kind, name: [assistant_tools.Evidence(kind, authors[name])]
+        with patch.object(assistant_tools, 'resolve_entity', side_effect=resolve), \
+             patch.object(assistant_tools, 'shared_publications', return_value=shared), \
+             patch.object(assistant_tools, 'author_collaborators', return_value=collaborators), \
+             patch.object(assistant_tools, 'database_version', return_value='test'):
+            pair_answer = _execute_interpreted_plan(
+                {'intent': 'coauthor_pair',
+                 'slots': {'author_a': 'Author A', 'author_b': 'Author B'}})
+            collaborator_answer = _execute_interpreted_plan(
+                {'intent': 'collaborator_ranking', 'slots': {'author': 'Author A'}})
+        self.assertEqual(pair_answer.status, 'answered')
+        self.assertIn('share 1,234 distinct DBLP publication records', pair_answer.answer)
+        self.assertEqual(collaborator_answer.status, 'answered')
+        self.assertIn('Author B — 1,234 shared publications', collaborator_answer.answer)
+
 
 if __name__ == '__main__':
     unittest.main()
