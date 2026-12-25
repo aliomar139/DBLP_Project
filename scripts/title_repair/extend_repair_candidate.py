@@ -9,7 +9,6 @@ from contextlib import closing
 from datetime import datetime, timezone
 import json
 from pathlib import Path
-import re
 import shutil
 import sys
 from time import perf_counter
@@ -20,6 +19,7 @@ import pyarrow as pa
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from scripts.build_intelligence_tables import match_topics
 from scripts.title_repair.prepare_title_repair_candidate import LocalXMLOnly, TAGS, sha256
 
 
@@ -132,22 +132,7 @@ def stage_author_changes(db, xml, dtd, batch_size=100000):
 
 def rebuild_classifications(db):
     """Dashboard-compatible schemas, explicit project rules, distinct counts."""
-    keywords = [r[0].lower() for r in db.execute('SELECT DISTINCT keyword FROM topic_keywords').fetchall()]
-    if not keywords or any(not k for k in keywords):
-        raise ValueError('Classification keywords must be nonempty')
-    pattern = '|'.join(re.escape(k) for k in keywords)
-    db.execute('''CREATE TEMP TABLE eligible_keyword_titles AS SELECT publication_id,lower(title) AS title
-        FROM publications WHERE year>=1970 AND regexp_matches(lower(title), ?)''', [pattern])
-    db.execute('DELETE FROM publication_topics')
-    db.execute('''INSERT INTO publication_topics
-        WITH pairs AS (
-            SELECT p.publication_id,tk.topic_id,max(tk.weight) AS weight
-            FROM eligible_keyword_titles p JOIN topic_keywords tk ON contains(p.title,lower(tk.keyword))
-            GROUP BY p.publication_id,tk.topic_id
-        ), ranked AS (
-            SELECT *,row_number() OVER(PARTITION BY publication_id ORDER BY weight DESC,topic_id) AS rn FROM pairs
-        ) SELECT publication_id,topic_id,weight FROM ranked WHERE rn<=2''')
-    db.execute('DROP TABLE eligible_keyword_titles')
+    match_topics(db)
     print('Rebuilt distinct title-based project classification pairs', flush=True)
     # Preserve the existing dashboard periods; no seeded defaults for empty topics.
     db.execute('''UPDATE topics SET publication_count=0,first_seen_year=NULL,latest_activity_year=NULL,growth_rate=NULL''')

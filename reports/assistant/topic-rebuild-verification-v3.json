@@ -1,0 +1,196 @@
+{
+  "passed": true,
+  "source_sha256": "3b1b26662df6e8759ff0e5247fc073403c15b21815cc697d9dd66d279482e250",
+  "database_sha256": "7ec4a9e34eeeca43fbe4b8ca4e955978592d0dde9442b652eb07bcfaf5491f34",
+  "database_bytes": 3395301376,
+  "checks": {
+    "missing_or_extra_tables": 0,
+    "missing_or_extra_indexes": 0,
+    "unchanged__candidate_author_changes": 0,
+    "unchanged__candidate_author_name_collisions": 0,
+    "unchanged__candidate_author_name_variants": 0,
+    "unchanged__candidate_raw_author_changes": 0,
+    "unchanged__candidate_title_changes": 0,
+    "unchanged_author_collaboration": 0,
+    "unchanged_author_collaboration_dashboard": 0,
+    "unchanged_author_collaboration_dashboard_named": 0,
+    "unchanged_author_embeddings": 0,
+    "unchanged_author_impact_stats": 0,
+    "unchanged_author_institutions": 0,
+    "unchanged_author_stats": 0,
+    "unchanged_authors": 0,
+    "unchanged_dashboard_summary": 0,
+    "unchanged_external_ecosystem_metadata": 0,
+    "unchanged_field_statistics": 0,
+    "unchanged_institution_collaboration": 0,
+    "unchanged_institution_topics": 0,
+    "unchanged_institution_year_stats": 0,
+    "unchanged_institutions": 0,
+    "unchanged_paper_citation_lineage": 0,
+    "unchanged_paper_embeddings": 0,
+    "unchanged_publication_authors": 0,
+    "unchanged_publication_citations": 0,
+    "unchanged_publication_year_stats": 0,
+    "unchanged_publications": 0,
+    "unchanged_raw_publications": 0,
+    "unchanged_research_fields": 0,
+    "unchanged_top_authors": 0,
+    "unchanged_topic_embeddings": 0,
+    "unchanged_topic_forecast_signals": 0,
+    "unchanged_venue_stats": 0,
+    "unchanged_venues": 0,
+    "momentum_scores_changed": 0,
+    "duplicate_pairs": 0,
+    "more_than_two_topics": 0,
+    "topic_count_errors": 0,
+    "topic_year_errors": 0,
+    "independent_python_mismatches_in_200000_titles": 0
+  },
+  "publication_topic_pairs": {
+    "before": 1323430,
+    "after": 1253709
+  },
+  "topics": {
+    "Large Language Models": {
+      "before": 123124,
+      "after": 114451
+    },
+    "Computer Vision & Visual AI": {
+      "before": 131644,
+      "after": 131494
+    },
+    "Natural Language Processing": {
+      "before": 64000,
+      "after": 63918
+    },
+    "Graph Neural Networks & Relational Learning": {
+      "before": 26826,
+      "after": 26694
+    },
+    "Reinforcement Learning & Decision Making": {
+      "before": 83500,
+      "after": 83410
+    },
+    "Robotics & Autonomous Systems": {
+      "before": 54723,
+      "after": 53813
+    },
+    "Federated Learning & Distributed AI": {
+      "before": 28129,
+      "after": 28122
+    },
+    "Explainable AI & Trustworthy Machine Learning": {
+      "before": 29492,
+      "after": 29518
+    },
+    "Cloud Computing & Serverless": {
+      "before": 32379,
+      "after": 32295
+    },
+    "Distributed Systems & Consensus": {
+      "before": 14297,
+      "after": 14281
+    },
+    "High Performance Computing & GPU Acceleration": {
+      "before": 69106,
+      "after": 12778
+    },
+    "Computer Architecture & Hardware Acceleration": {
+      "before": 5386,
+      "after": 5311
+    },
+    "Operating Systems & Storage Systems": {
+      "before": 47558,
+      "after": 47281
+    },
+    "Edge Computing & Internet of Things": {
+      "before": 76539,
+      "after": 76392
+    },
+    "Cybersecurity & Intrusion Detection": {
+      "before": 35060,
+      "after": 35007
+    },
+    "Cryptography & Secure Computation": {
+      "before": 16361,
+      "after": 16336
+    },
+    "Blockchain & Decentralized Ledgers": {
+      "before": 38354,
+      "after": 38339
+    },
+    "Privacy-Preserving Technologies": {
+      "before": 23430,
+      "after": 23370
+    },
+    "Database Systems & Query Optimization": {
+      "before": 10686,
+      "after": 10660
+    },
+    "Data Mining & Knowledge Discovery": {
+      "before": 52512,
+      "after": 52471
+    },
+    "Information Retrieval & Web Search": {
+      "before": 32305,
+      "after": 32235
+    },
+    "Big Data Processing & Stream Analytics": {
+      "before": 37444,
+      "after": 37316
+    },
+    "Computer Networks & Routing Protocols": {
+      "before": 20246,
+      "after": 20008
+    },
+    "Wireless & 5G/6G Communications": {
+      "before": 83617,
+      "after": 83293
+    },
+    "Software-Defined Networking & Network Virtualization": {
+      "before": 4203,
+      "after": 4200
+    },
+    "Software Engineering & Testing": {
+      "before": 21286,
+      "after": 21272
+    },
+    "Program Analysis & Formal Verification": {
+      "before": 16101,
+      "after": 16047
+    },
+    "Programming Languages & Compilers": {
+      "before": 8578,
+      "after": 8237
+    },
+    "Theoretical Computer Science & Complexity": {
+      "before": 10994,
+      "after": 10894
+    },
+    "Graph Algorithms & Combinatorial Optimization": {
+      "before": 18319,
+      "after": 17442
+    },
+    "Quantum Computing & Quantum Information": {
+      "before": 9143,
+      "after": 9096
+    },
+    "Human-Computer Interaction & User Interfaces": {
+      "before": 31847,
+      "after": 31767
+    },
+    "Augmented Reality & Virtual Reality": {
+      "before": 43475,
+      "after": 43443
+    },
+    "Computer Graphics & 3D Rendering": {
+      "before": 10667,
+      "after": 10652
+    },
+    "Bioinformatics & Computational Biology": {
+      "before": 12099,
+      "after": 11866
+    }
+  },
+  "seconds": 22.0
+}

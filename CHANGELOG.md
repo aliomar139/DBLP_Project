@@ -2,6 +2,25 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0 the API and the database tables may change between versions.
 
+## Unreleased
+
+### Added
+
+- Tests for the dashboard's number, title and year formatting, run on GitHub (#9, by [Saadia751](https://github.com/Saadia751)).
+- Topic keywords for compounds such as RoBERTa, hypergraph neural networks and visual SLAM.
+
+### Changed
+
+- The assistant's built-in answers show counts with thousands separators (#8, by [musaaak](https://github.com/musaaak)).
+- Topics are matched several times faster when the database is built.
+
+### Fixed
+
+- Topic keywords match only at the start of a word, so "Hilbert" no longer counts as "bert" and "empirical" no longer counts as "MPI" (#7, by [bhumika-231206](https://github.com/bhumika-231206)).
+- A paper that matches several keywords of one topic counts once for that topic.
+
+To get the new topics in a database you already have, run `python scripts/build_sample.py`, or `python scripts/build_intelligence_tables.py` for a full one.
+
 ## 0.1.0 - 2026-12-24
 
 First release.

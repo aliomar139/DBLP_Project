@@ -31,6 +31,7 @@ TOPIC_TITLES = (
     'Learning with transformers.',
     'Applications of GPT-4.',
     'Hilbert and BERT.',
+    'RoBERTa and BERT with transformers.',
 )
 
 
@@ -90,7 +91,7 @@ class BuildFromXml(unittest.TestCase):
     def test_derived_tables(self):
         self.assertEqual(self.rows('SELECT weight FROM author_collaboration'), [(11,)])
         self.assertEqual(self.rows('SELECT weight FROM author_collaboration_dashboard_named'), [(11,)])
-        self.assertEqual(self.rows('SELECT * FROM dashboard_summary'), [(18, 2, 1, 2010, 2021)])
+        self.assertEqual(self.rows('SELECT * FROM dashboard_summary'), [(19, 2, 1, 2010, 2021)])
 
     def test_topic_keywords_match_at_word_starts(self):
         titles = {row[0] for row in self.rows("""
@@ -100,6 +101,10 @@ class BuildFromXml(unittest.TestCase):
             WHERE t.topic_name = 'Large Language Models'
         """)}
         self.assertEqual(titles, set(TOPIC_TITLES[2:]))
+
+    def test_a_paper_counts_once_for_each_topic(self):
+        self.assertEqual(self.rows('SELECT count(*) - count(DISTINCT (publication_id, topic_id)) FROM publication_topics'), [(0,)])
+        self.assertEqual(self.rows("SELECT publication_count FROM topics WHERE topic_name = 'Large Language Models'"), [(5,)])
 
     def test_no_generated_tables(self):
         tables = {row[0] for row in self.rows('SELECT table_name FROM duckdb_tables()')}

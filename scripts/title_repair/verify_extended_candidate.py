@@ -3,6 +3,7 @@ from collections import defaultdict
 from contextlib import closing
 import json
 from pathlib import Path
+import re
 import sys
 from time import perf_counter
 import duckdb
@@ -54,9 +55,10 @@ def verify(candidate, check_xml=True):
             WHERE e.name IS DISTINCT FROM s.name OR e.n IS DISTINCT FROM s.publication_count''')
         check('duplicate_classification_pairs','''SELECT count(*) FROM
             (SELECT publication_id,topic_id FROM publication_topics GROUP BY ALL HAVING count(*)>1)''')
-        check('invalid_classification_evidence','''SELECT count(*) FROM publication_topics pt LEFT JOIN publications p USING(publication_id)
+        check('invalid_classification_evidence',r'''SELECT count(*) FROM publication_topics pt LEFT JOIN publications p USING(publication_id)
             LEFT JOIN topics t USING(topic_id) WHERE p.publication_id IS NULL OR t.topic_id IS NULL OR p.year IS NULL OR p.year<1970
-            OR NOT EXISTS(SELECT 1 FROM topic_keywords k WHERE k.topic_id=pt.topic_id AND contains(lower(p.title),lower(k.keyword)))''')
+            OR NOT EXISTS(SELECT 1 FROM topic_keywords k WHERE k.topic_id=pt.topic_id AND contains(lower(p.title),lower(k.keyword))
+                AND regexp_matches(lower(p.title),'(?:^|[^\p{L}\p{N}_])'||regexp_escape(lower(k.keyword))))''')
         check('topic_summary_count_errors','''SELECT count(*) FROM topics t LEFT JOIN
             (SELECT topic_id,count(DISTINCT publication_id) AS n FROM publication_topics GROUP BY topic_id) x USING(topic_id)
             WHERE t.publication_count IS DISTINCT FROM coalesce(x.n,0)''')
@@ -77,7 +79,7 @@ def verify(candidate, check_xml=True):
             columns=[r[1] for r in db.execute(f"PRAGMA table_info('{table}')").fetchall()]
             diff=' OR '.join('c."'+col.replace('"','""')+'" IS DISTINCT FROM o."'+col.replace('"','""')+'"' for col in columns)
             check('unchanged_excluded_'+table,f'SELECT count(*) FROM "{table}" c FULL JOIN original."{table}" o ON c.rowid=o.rowid WHERE c.rowid IS NULL OR o.rowid IS NULL OR {diff}')
-        # Python substring matching provides an independent, non-SQL reference for
+        # Python matching provides an independent, non-SQL reference for
         # the ranking/cap rule, including repaired titles and randomly selected ones.
         rows=db.execute('''SELECT publication_id,title,year FROM publications USING SAMPLE reservoir(10000 ROWS) REPEATABLE(19)''').fetchall()
         rows+=db.execute('''SELECT p.publication_id,p.title,p.year FROM publications p JOIN _candidate_title_changes c USING(publication_id) ORDER BY p.publication_id LIMIT 1000''').fetchall()
@@ -90,7 +92,7 @@ def verify(candidate, check_xml=True):
             matches={}
             if year is not None and year>=1970:
                 for tid,word,weight in keywords:
-                    if word.lower() in title.lower():matches[tid]=max(weight,matches.get(tid,float('-inf')))
+                    if re.search(r'(?<!\w)'+re.escape(word.lower()),title.lower()):matches[tid]=max(weight,matches.get(tid,float('-inf')))
             expected=sorted(matches.items(),key=lambda x:(-x[1],x[0]))[:2]
             errors+=sorted(expected)!=sorted(actual[pid])
         db.unregister('sample_ids')
