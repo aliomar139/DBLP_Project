@@ -375,6 +375,18 @@ def build_intelligence():
     # STEP 5: RESEARCH MOMENTUM SCORE & EXPLANATIONS
     # =========================================================
     log("5. Computing Research Momentum Scores with interpretable ranking explanations...")
+    build_author_momentum(con)
+
+    momentum_count = con.execute("SELECT COUNT(*) FROM author_momentum").fetchone()[0]
+    log(f"   Indexed {momentum_count:,} rising researchers with momentum scores.")
+
+    con.close()
+    elapsed = time.time() - start_time
+    log(f"SUCCESS: Precomputed intelligence layer built in {elapsed:.1f}s.")
+
+
+def build_author_momentum(con):
+    """Rebuild author momentum scores from existing publication and topic tables."""
     con.execute("DROP TABLE IF EXISTS author_momentum")
     con.execute("""
     CREATE TABLE author_momentum AS
@@ -470,13 +482,6 @@ def build_intelligence():
         career_stage || ' researcher active in ' || primary_topic || '.' as explanation
     FROM ranked
     """)
-
-    momentum_count = con.execute("SELECT COUNT(*) FROM author_momentum").fetchone()[0]
-    log(f"   Indexed {momentum_count:,} rising researchers with momentum scores.")
-
-    con.close()
-    elapsed = time.time() - start_time
-    log(f"SUCCESS: Precomputed intelligence layer built in {elapsed:.1f}s.")
 
 
 if __name__ == "__main__":
